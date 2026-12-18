@@ -124,5 +124,51 @@ class TestCacheTTL(unittest.TestCase):
             self.assertIsNone(common.read_cache(path, ttl_days=2))
 
 
+class TestOpenStationAndSites(unittest.TestCase):
+    def test_prefers_https_and_skips_http_on_dns_or_blocked(self) -> None:
+        from unittest.mock import patch
+
+        for status in ("dns", "blocked", "timeout", "http"):
+            seen: list[str] = []
+
+            def fake_fetch(url: str, *, retries: int = 2, quiet: bool = False) -> tuple[str, str, str]:
+                seen.append(url)
+                return url, "", status
+
+            with patch.object(common, "_fetch", side_effect=fake_fetch):
+                final, body, got = common._open_station("http://www.upn46.com")
+            self.assertEqual(seen, ["https://www.upn46.com"])
+            self.assertEqual((final, body, got), ("https://www.upn46.com", "", status))
+
+    def test_falls_back_to_http_on_ssl_error(self) -> None:
+        from unittest.mock import patch
+
+        seen: list[str] = []
+
+        def fake_fetch(url: str, *, retries: int = 2, quiet: bool = False) -> tuple[str, str, str]:
+            seen.append(url)
+            if url.startswith("https://"):
+                return url, "", "ssl"
+            return url, "<html>ok</html>", "ok"
+
+        with patch.object(common, "_fetch", side_effect=fake_fetch):
+            final, body, status = common._open_station("http://legacy.example")
+        self.assertEqual(seen, ["https://legacy.example", "http://legacy.example"])
+        self.assertEqual((final, body, status), ("http://legacy.example", "<html>ok</html>", "ok"))
+
+    def test_enrich_drops_unreachable_site_links(self) -> None:
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cache_dir = Path(tmp)
+            common.write_cache(cache_dir / "site-100.json", {"website": "http://www.upn46.com"})
+            wanted = {"WUPN|FOX": ("https://www.tvpassport.com/tv-listings/stations/fox-wupn/100", "FOX")}
+            games = {"WUPN|FOX": [{"start": "2026-12-20 13:00:00", "show": "NFL", "episode": "A at B"}]}
+            with patch.object(common, "_open_station", return_value=("https://www.upn46.com", "", "dns")):
+                sites = common.enrich_from_stations(wanted, {"FOX": ["2026-12-20"]}, games, cache_dir, "nfl")
+            self.assertNotIn("WUPN|FOX", sites)
+            self.assertEqual(len(games["WUPN|FOX"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

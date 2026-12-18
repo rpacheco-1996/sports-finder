@@ -14,6 +14,7 @@ import http.client
 import json
 import math
 import re
+import socket
 import ssl
 import time
 import urllib.error
@@ -26,7 +27,7 @@ from zoneinfo import ZoneInfo
 
 PAUSE = 1.25
 READ_TIMEOUT = 10
-META_CACHE_TTL_DAYS = 7
+META_CACHE_TTL_DAYS = 30
 DAY_CACHE_TTL_DAYS = 2
 NETWORKS = ("FOX", "CBS", "NBC", "ABC")
 SITEMAP = "https://www.tvpassport.com/sitemap.stations.xml"
@@ -105,13 +106,39 @@ def write_cache(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def polite_get(url: str) -> tuple[str, str]:
-    """Fetch one page. Returns (final_url, '') on station failure so builds continue."""
+def _is_dns_error(error: BaseException) -> bool:
+    if isinstance(error, socket.gaierror):
+        return True
+    if isinstance(error, urllib.error.URLError) and isinstance(error.reason, socket.gaierror):
+        return True
+    return False
+
+
+def _is_timeout_error(error: BaseException) -> bool:
+    if isinstance(error, (TimeoutError, socket.timeout)):
+        return True
+    if isinstance(error, urllib.error.URLError) and isinstance(error.reason, (TimeoutError, socket.timeout)):
+        return True
+    return False
+
+
+def _is_ssl_error(error: BaseException) -> bool:
+    if isinstance(error, ssl.SSLError):
+        return True
+    if isinstance(error, urllib.error.URLError) and isinstance(error.reason, ssl.SSLError):
+        return True
+    return False
+
+
+def _fetch(url: str, *, retries: int = 2, quiet: bool = False) -> tuple[str, str, str]:
+    """Fetch one page. Returns (final_url, body, status) where status is
+    'ok', 'dns', 'blocked', 'http', 'timeout', 'ssl', or 'error'."""
     request = urllib.request.Request(
         url,
         headers={"User-Agent": UA, "Accept": "text/html,application/json"},
     )
-    for attempt in range(2):
+    attempts = max(1, retries)
+    for attempt in range(attempts):
         try:
             with urllib.request.urlopen(request, timeout=READ_TIMEOUT) as response:
                 try:
@@ -119,28 +146,35 @@ def polite_get(url: str) -> tuple[str, str]:
                 except http.client.IncompleteRead as error:
                     partial = error.partial or b""
                     if partial:
-                        print(f"Warning: truncated response from {url}. Using partial page.", flush=True)
-                        return response.geturl(), partial.decode("utf-8", "replace")
-                    print(f"Warning: truncated response from {url}. Skipping.", flush=True)
-                    return url, ""
-                return response.geturl(), body.decode("utf-8", "replace")
+                        if not quiet:
+                            print(f"Warning: truncated response from {url}. Using partial page.", flush=True)
+                        return response.geturl(), partial.decode("utf-8", "replace"), "ok"
+                    if not quiet:
+                        print(f"Warning: truncated response from {url}. Skipping.", flush=True)
+                    return url, "", "error"
+                return response.geturl(), body.decode("utf-8", "replace"), "ok"
         except urllib.error.HTTPError as error:
-            if error.code == 429 and attempt == 0:
-                print(f"Warning: HTTP 429 from {url}. Pausing 20s before retry.", flush=True)
+            if error.code == 429 and attempt + 1 < attempts:
+                if not quiet:
+                    print(f"Warning: HTTP 429 from {url}. Pausing 20s before retry.", flush=True)
                 time.sleep(20)
                 continue
-            print(f"Warning: HTTP {error.code} from {url}. Skipping.", flush=True)
-            return url, ""
+            status = "blocked" if error.code in (403, 429) else "http"
+            if not quiet:
+                print(f"Warning: HTTP {error.code} from {url}. Skipping.", flush=True)
+            return url, "", status
         except http.client.IncompleteRead as error:
             partial = error.partial or b""
             if partial:
-                print(f"Warning: truncated response from {url}. Using partial page.", flush=True)
-                return url, partial.decode("utf-8", "replace")
-            if attempt == 0:
+                if not quiet:
+                    print(f"Warning: truncated response from {url}. Using partial page.", flush=True)
+                return url, partial.decode("utf-8", "replace"), "ok"
+            if attempt + 1 < attempts:
                 time.sleep(1)
                 continue
-            print(f"Warning: truncated response from {url}. Skipping.", flush=True)
-            return url, ""
+            if not quiet:
+                print(f"Warning: truncated response from {url}. Skipping.", flush=True)
+            return url, "", "error"
         except (
             urllib.error.URLError,
             http.client.HTTPException,
@@ -149,15 +183,28 @@ def polite_get(url: str) -> tuple[str, str]:
             ConnectionError,
             OSError,
         ) as error:
-            if attempt == 0:
+            if _is_dns_error(error):
+                if not quiet:
+                    print(f"Warning: could not resolve {url}. Skipping.", flush=True)
+                return url, "", "dns"
+            if attempt + 1 < attempts:
                 time.sleep(1)
                 continue
-            print(f"Warning: could not read {url}: {error}. Skipping.", flush=True)
-            return url, ""
+            status = "timeout" if _is_timeout_error(error) else "ssl" if _is_ssl_error(error) else "error"
+            if not quiet:
+                print(f"Warning: could not read {url}: {error}. Skipping.", flush=True)
+            return url, "", status
         except Exception as error:
-            print(f"Warning: could not read {url}: {error}. Skipping.", flush=True)
-            return url, ""
-    return url, ""
+            if not quiet:
+                print(f"Warning: could not read {url}: {error}. Skipping.", flush=True)
+            return url, "", "error"
+    return url, "", "error"
+
+
+def polite_get(url: str) -> tuple[str, str]:
+    """Fetch one page. Returns (final_url, '') on station failure so builds continue."""
+    final, body, _status = _fetch(url, retries=2, quiet=False)
+    return final, body
 
 
 def get(url: str) -> str:
@@ -320,11 +367,15 @@ def lookup_station(
     return pool[0][3]
 
 
-def _open_station(url: str) -> tuple[str, str]:
-    final, body = polite_get(url)
-    if body or not url.startswith("http://"):
-        return final, body
-    return polite_get("https://" + url[len("http://") :])
+def _open_station(url: str) -> tuple[str, str, str]:
+    """Open an optional station website once, preferring HTTPS and skipping dead retries."""
+    if url.startswith("http://"):
+        https_url = "https://" + url[len("http://") :]
+        final, body, status = _fetch(https_url, retries=1, quiet=True)
+        if body or status in ("dns", "blocked", "timeout", "http"):
+            return final, body, status
+        return _fetch(url, retries=1, quiet=True)
+    return _fetch(url, retries=1, quiet=True)
 
 
 def _official_site(page: str) -> str:
@@ -447,32 +498,43 @@ def enrich_from_stations(
         hosts.setdefault(host, website)
 
     print(f"{len(hosts)} station websites. Checking for embedded guides…", flush=True)
+    counts = {"ok": 0, "guide": 0, "blocked": 0, "dns": 0, "timeout": 0, "other": 0, "cached": 0}
     for index, (host, website) in enumerate(hosts.items(), start=1):
         cache_path = cache_dir / f"guide-{re.sub(r'[^a-z0-9.-]', '', host)}.json"
         cached = read_cache(cache_path, META_CACHE_TTL_DAYS)
-        if cached is None:
-            final, page = _open_station(website)
+        if cached is not None and "status" in cached:
+            counts["cached"] += 1
+        else:
+            final, page, status = _open_station(website)
             site_id = ""
-            page_url = final or website
+            opened = final if page else ""
+            page_url = opened or website
             if page:
                 pause()
                 site_id = _find_site_id(page)
                 if not site_id:
                     link = _listings_link(page, final)
                     if link and link.rstrip("/") != final.rstrip("/"):
-                        final, page = polite_get(link)
+                        sub_final, sub_page, _sub_status = _fetch(link, retries=1, quiet=True)
                         pause()
-                        site_id = _find_site_id(page)
-                        if site_id:
-                            page_url = final
+                        if sub_page:
+                            site_id = _find_site_id(sub_page)
+                            if site_id:
+                                page_url = sub_final
             cached = {
                 "siteid": site_id,
-                "page": page_url if site_id else (final or website),
-                "opened": final,
+                "page": page_url if site_id else opened,
+                "opened": opened,
+                "status": status,
                 "lineup": "",
                 "channels": {},
             }
+            if status in ("ok", "blocked", "dns", "timeout"):
+                counts[status] += 1
+            else:
+                counts["other"] += 1
             if site_id:
+                counts["guide"] += 1
                 try:
                     _f, lineup_page = polite_get(f"https://www.titantvguide.com/data/lineups/{site_id}")
                     pause()
@@ -501,9 +563,18 @@ def enrich_from_stations(
                     print(f"Guide for {host} unreadable ({error}). Using fallback.", flush=True)
                     cached["siteid"] = ""
             write_cache(cache_path, cached)
-            if index % 20 == 0:
+            if index % 50 == 0:
                 print(f"Checked {index}/{len(hosts)} websites…", flush=True)
         guides[host] = cached
+
+    print(
+        f"Website check complete ({len(hosts)} hosts, {counts['cached']} cached): "
+        f"{counts['ok']} reachable ({counts['guide']} with embedded guide), "
+        f"{counts['blocked']} blocked (403/429), {counts['dns']} dead/DNS, "
+        f"{counts['timeout']} timed out, {counts['other']} other. "
+        "TV Passport fallback kept for skipped stations.",
+        flush=True,
+    )
 
     for key, website in list(sites.items()):
         host = urllib.parse.urlparse(website).netloc.lower().removeprefix("www.")
@@ -513,6 +584,8 @@ def enrich_from_stations(
         same = bool(opened_host) and (host in opened_host or opened_host in host)
         if guide.get("siteid") and opened and same:
             sites[key] = opened
+        elif not opened and not guide.get("siteid"):
+            sites.pop(key, None)
         elif opened and not same and not guide.get("siteid"):
             sites.pop(key, None)
         elif same:

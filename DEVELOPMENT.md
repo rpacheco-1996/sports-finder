@@ -106,7 +106,7 @@ Supported `--league` values: `nfl`, `mlb`, `nba`, `nhl`, `wnba`.
 - **NBA, NHL, WNBA** scrape a 3-day window.
 - If a league is off-season or has no FOX/CBS/NBC/ABC games in the window, the script exits `0` without touching existing files.
 - If ESPN *did* list OTA dates in a full run and `0` station listings were found, the script exits `1` without overwriting existing files.
-- Disk cache lives in `scripts/cache/listings/` (gitignored), with a 7-day TTL for station website/guide metadata and a 2-day TTL for league-namespaced day pages (`tvp-{league}-{stationId}-{date}.json`, `titan-{league}-{siteId}-{channelIndex}-{date}.json`). Empty day-page responses are not cached.
+- Disk cache lives in `scripts/cache/listings/` (gitignored), with a 30-day TTL for station website/guide metadata and a 2-day TTL for league-namespaced day pages (`tvp-{league}-{stationId}-{date}.json`, `titan-{league}-{siteId}-{channelIndex}-{date}.json`). Empty day-page responses are not cached.
 
 Run `npm run build` afterward so `scripts/publish.mjs` copies the updated `public/listings/` to the root `listings/` folder.
 
