@@ -1,0 +1,26 @@
+name: Listings - NHL
+
+on:
+  schedule:
+    # Every other day at 11:00 UTC
+    - cron: "0 11 */2 * *"
+  workflow_dispatch:
+    inputs:
+      zip:
+        description: "Optional 5-digit ZIP to refresh a single market"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-deploy
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    uses: ./.github/workflows/_publish.yml
+    with:
+      league: nhl
+      zip: ${{ inputs.zip || '' }}

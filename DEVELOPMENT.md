@@ -10,7 +10,9 @@ Special Pancakes is a static, $0-hosted sports utility site built with **Vite**,
 
 ```text
 .github/workflows/
-  build-and-deploy.yml        # Single workflow: staggered per-sport crons + manual dispatch
+  _publish.yml                # Shared reusable scrape + build + commit workflow
+  build-and-deploy.yml        # Manual site-only rebuild
+  listings-{nfl,mlb,nba,nhl,wnba}.yml  # Separate per-sport cron + manual dispatch workflows
 src/                          # EDIT HERE (Vite root)
   index.html                  # App shell + hidden #news-feed mount point
   css/
@@ -152,19 +154,19 @@ Note: `markets.json` lists **OTA affiliates** (FOX, CBS, NBC, ABC), not regional
 
 ## Scheduled GitHub Actions
 
-`.github/workflows/build-and-deploy.yml` runs each sport on its own staggered cron (all UTC):
+Each sport has its own workflow under `.github/workflows/` (all calling the shared `_publish.yml` reusable workflow) on a staggered cron (all UTC):
 
-| League | Schedule | Cron |
+| Workflow | Schedule | Cron |
 | --- | --- | --- |
-| NFL | Weekly (Tuesday 08:00) | `0 8 * * 2` |
-| MLB | Daily (09:00) | `0 9 * * *` |
-| NBA | Every other day (10:00) | `0 10 */2 * *` |
-| NHL | Every other day (11:00) | `0 11 */2 * *` |
-| WNBA | Every other day (12:00) | `0 12 */2 * *` |
+| `Listings - NFL` (`listings-nfl.yml`) | Weekly (Tuesday 08:00) | `0 8 * * 2` |
+| `Listings - MLB` (`listings-mlb.yml`) | Daily (09:00) | `0 9 * * *` |
+| `Listings - NBA` (`listings-nba.yml`) | Every other day (10:00) | `0 10 */2 * *` |
+| `Listings - NHL` (`listings-nhl.yml`) | Every other day (11:00) | `0 11 */2 * *` |
+| `Listings - WNBA` (`listings-wnba.yml`) | Every other day (12:00) | `0 12 */2 * *` |
 
-`concurrency: group: site-deploy, cancel-in-progress: false` queues overlapping runs so pushes to `main` do not collide.
+`concurrency: group: site-deploy, cancel-in-progress: false` is shared across all callers so overlapping runs queue instead of colliding on pushes to `main`.
 
-You can also trigger the workflow manually (**Actions → Build and deploy → Run workflow**) with optional `league`, `week`, and `zip` inputs (for example, `league: nfl`, `zip: 83642` to refresh Boise in seconds, or leave `league` blank to rebuild the site only).
+Each sport workflow supports **Actions → Listings - \<SPORT\> → Run workflow** with an optional `zip` input (and `week` on NFL). Use **Actions → Build and deploy → Run workflow** to rebuild the site without scraping.
 
 > The repository cannot verify the GitHub Pages source setting. Confirm in GitHub that Pages is configured to serve `main` from `/`.
 

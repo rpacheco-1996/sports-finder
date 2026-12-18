@@ -1,0 +1,112 @@
+name: Publish (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      league:
+        description: "League to scrape (nfl, mlb, nba, nhl, wnba). Leave empty to rebuild site only."
+        required: false
+        type: string
+        default: ""
+      week:
+        description: "Optional NFL week number (e.g. 16)"
+        required: false
+        type: string
+        default: ""
+      zip:
+        description: "Optional 5-digit ZIP to refresh a single market"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        if: inputs.league != ''
+        with:
+          python-version: "3.12"
+
+      - name: Restore listing cache
+        if: inputs.league != ''
+        uses: actions/cache@v4
+        with:
+          path: scripts/cache/listings
+          key: station-listings-${{ inputs.league }}-${{ github.run_id }}
+          restore-keys: |
+            station-listings-${{ inputs.league }}-
+            station-listings-
+
+      - name: Build local station listings
+        if: inputs.league != ''
+        shell: bash
+        run: |
+          ARGS=(--league "${{ inputs.league }}")
+          if [ -n "${{ inputs.week }}" ]; then
+            ARGS+=(--week "${{ inputs.week }}")
+          fi
+          if [ -n "${{ inputs.zip }}" ]; then
+            ARGS+=(--zip "${{ inputs.zip }}")
+          fi
+          python scripts/listings/build.py "${ARGS[@]}"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Build and publish site to root
+        run: |
+          npm ci
+          npm run build
+
+      - name: Commit published site
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          PATHS=(
+            index.html
+            assets
+            listings
+            data
+            places.txt
+            sitemap.xml
+            robots.txt
+            logo.png
+            favicon.ico
+            CNAME
+            .nojekyll
+            public/listings
+            public/data
+            public/sitemap.xml
+            public/robots.txt
+            public/CNAME
+          )
+          for p in "${PATHS[@]}"; do
+            if [ -e "$p" ] || git ls-files --error-unmatch "$p" >/dev/null 2>&1; then
+              git add "$p"
+            fi
+          done
+
+          if git diff --cached --quiet; then
+            echo "Nothing new to publish."
+            exit 0
+          fi
+
+          LEAGUE="${{ inputs.league }}"
+          if [ -n "$LEAGUE" ]; then
+            git commit -m "Publish ${LEAGUE^^} station listings and site build"
+          else
+            git commit -m "Build and deploy site"
+          fi
+          git push

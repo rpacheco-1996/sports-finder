@@ -33,6 +33,6 @@ Open `http://127.0.0.1:5173/`.
 | League config | `src/js/config/sports.js` |
 | Team lists, states, markets | `public/data/` |
 | Local station scraper | `scripts/listings/build.py` |
-| Scheduled automation | `.github/workflows/build-and-deploy.yml` |
+| Scheduled automation | `.github/workflows/listings-*.yml` (via `_publish.yml`) |
 
 See [`DEVELOPMENT.md`](DEVELOPMENT.md) for the full architecture, per-market JSON schema, manual scraping commands, and the News Feed starter guide.

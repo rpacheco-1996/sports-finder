@@ -1,0 +1,31 @@
+name: Listings - NFL
+
+on:
+  schedule:
+    # Weekly on Tuesday at 08:00 UTC (after Monday Night Football)
+    - cron: "0 8 * * 2"
+  workflow_dispatch:
+    inputs:
+      week:
+        description: "Optional NFL week number (e.g. 16)"
+        required: false
+        type: string
+      zip:
+        description: "Optional 5-digit ZIP to refresh a single market"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-deploy
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    uses: ./.github/workflows/_publish.yml
+    with:
+      league: nfl
+      week: ${{ inputs.week || '' }}
+      zip: ${{ inputs.zip || '' }}
