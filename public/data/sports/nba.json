@@ -1,0 +1,124 @@
+{
+  "teams": [
+    {
+      "abbr": "ATL",
+      "name": "Hawks"
+    },
+    {
+      "abbr": "BOS",
+      "name": "Celtics"
+    },
+    {
+      "abbr": "BKN",
+      "name": "Nets"
+    },
+    {
+      "abbr": "CHA",
+      "name": "Hornets"
+    },
+    {
+      "abbr": "CHI",
+      "name": "Bulls"
+    },
+    {
+      "abbr": "CLE",
+      "name": "Cavaliers"
+    },
+    {
+      "abbr": "DAL",
+      "name": "Mavericks"
+    },
+    {
+      "abbr": "DEN",
+      "name": "Nuggets"
+    },
+    {
+      "abbr": "DET",
+      "name": "Pistons"
+    },
+    {
+      "abbr": "GS",
+      "name": "Warriors"
+    },
+    {
+      "abbr": "HOU",
+      "name": "Rockets"
+    },
+    {
+      "abbr": "IND",
+      "name": "Pacers"
+    },
+    {
+      "abbr": "LAC",
+      "name": "Clippers"
+    },
+    {
+      "abbr": "LAL",
+      "name": "Lakers"
+    },
+    {
+      "abbr": "MEM",
+      "name": "Grizzlies"
+    },
+    {
+      "abbr": "MIA",
+      "name": "Heat"
+    },
+    {
+      "abbr": "MIL",
+      "name": "Bucks"
+    },
+    {
+      "abbr": "MIN",
+      "name": "Timberwolves"
+    },
+    {
+      "abbr": "NO",
+      "name": "Pelicans"
+    },
+    {
+      "abbr": "NY",
+      "name": "Knicks"
+    },
+    {
+      "abbr": "OKC",
+      "name": "Thunder"
+    },
+    {
+      "abbr": "ORL",
+      "name": "Magic"
+    },
+    {
+      "abbr": "PHI",
+      "name": "76ers"
+    },
+    {
+      "abbr": "PHX",
+      "name": "Suns"
+    },
+    {
+      "abbr": "POR",
+      "name": "Trail Blazers"
+    },
+    {
+      "abbr": "SAC",
+      "name": "Kings"
+    },
+    {
+      "abbr": "SA",
+      "name": "Spurs"
+    },
+    {
+      "abbr": "TOR",
+      "name": "Raptors"
+    },
+    {
+      "abbr": "UTA",
+      "name": "Jazz"
+    },
+    {
+      "abbr": "WAS",
+      "name": "Wizards"
+    }
+  ]
+}

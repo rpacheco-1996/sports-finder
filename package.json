@@ -6,7 +6,10 @@
     "dev": "vite",
     "build": "node scripts/generateSitemap.js && vite build && node scripts/publish.mjs",
     "build:sitemap": "node scripts/generateSitemap.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "npm run test:js && npm run test:py",
+    "test:js": "node --test tests/js/*.test.mjs",
+    "test:py": "python3 -m unittest discover -s tests/python -v"
   },
   "devDependencies": {
     "vite": "^7.1.5"

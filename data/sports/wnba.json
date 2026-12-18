@@ -1,0 +1,64 @@
+{
+  "teams": [
+    {
+      "abbr": "ATL",
+      "name": "Dream"
+    },
+    {
+      "abbr": "CHI",
+      "name": "Sky"
+    },
+    {
+      "abbr": "CON",
+      "name": "Sun"
+    },
+    {
+      "abbr": "DAL",
+      "name": "Wings"
+    },
+    {
+      "abbr": "GS",
+      "name": "Valkyries"
+    },
+    {
+      "abbr": "IND",
+      "name": "Fever"
+    },
+    {
+      "abbr": "LV",
+      "name": "Aces"
+    },
+    {
+      "abbr": "LA",
+      "name": "Sparks"
+    },
+    {
+      "abbr": "NY",
+      "name": "Liberty"
+    },
+    {
+      "abbr": "MIN",
+      "name": "Lynx"
+    },
+    {
+      "abbr": "PHX",
+      "name": "Mercury"
+    },
+    {
+      "abbr": "POR",
+      "name": "Fire"
+    },
+    {
+      "abbr": "SEA",
+      "name": "Storm"
+    },
+    {
+      "abbr": "TOR",
+      "name": "Tempo"
+    },
+    {
+      "abbr": "WSH",
+      "name": "Mystics"
+    }
+  ]
+}

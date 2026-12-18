@@ -1,0 +1,132 @@
+{
+  "teams": [
+    {
+      "abbr": "ANA",
+      "name": "Ducks"
+    },
+    {
+      "abbr": "BOS",
+      "name": "Bruins"
+    },
+    {
+      "abbr": "BUF",
+      "name": "Sabres"
+    },
+    {
+      "abbr": "CGY",
+      "name": "Flames"
+    },
+    {
+      "abbr": "CAR",
+      "name": "Hurricanes"
+    },
+    {
+      "abbr": "CHI",
+      "name": "Blackhawks"
+    },
+    {
+      "abbr": "COL",
+      "name": "Avalanche"
+    },
+    {
+      "abbr": "CBJ",
+      "name": "Blue Jackets"
+    },
+    {
+      "abbr": "DAL",
+      "name": "Stars"
+    },
+    {
+      "abbr": "DET",
+      "name": "Red Wings"
+    },
+    {
+      "abbr": "EDM",
+      "name": "Oilers"
+    },
+    {
+      "abbr": "FLA",
+      "name": "Panthers"
+    },
+    {
+      "abbr": "LA",
+      "name": "Kings"
+    },
+    {
+      "abbr": "MIN",
+      "name": "Wild"
+    },
+    {
+      "abbr": "MTL",
+      "name": "Canadiens"
+    },
+    {
+      "abbr": "NSH",
+      "name": "Predators"
+    },
+    {
+      "abbr": "NJ",
+      "name": "Devils"
+    },
+    {
+      "abbr": "NYI",
+      "name": "Islanders"
+    },
+    {
+      "abbr": "NYR",
+      "name": "Rangers"
+    },
+    {
+      "abbr": "OTT",
+      "name": "Senators"
+    },
+    {
+      "abbr": "PHI",
+      "name": "Flyers"
+    },
+    {
+      "abbr": "PIT",
+      "name": "Penguins"
+    },
+    {
+      "abbr": "SEA",
+      "name": "Kraken"
+    },
+    {
+      "abbr": "SJ",
+      "name": "Sharks"
+    },
+    {
+      "abbr": "STL",
+      "name": "Blues"
+    },
+    {
+      "abbr": "TB",
+      "name": "Lightning"
+    },
+    {
+      "abbr": "TOR",
+      "name": "Maple Leafs"
+    },
+    {
+      "abbr": "UTA",
+      "name": "Mammoth"
+    },
+    {
+      "abbr": "VAN",
+      "name": "Canucks"
+    },
+    {
+      "abbr": "VGK",
+      "name": "Golden Knights"
+    },
+    {
+      "abbr": "WPG",
+      "name": "Jets"
+    },
+    {
+      "abbr": "WSH",
+      "name": "Capitals"
+    }
+  ]
+}

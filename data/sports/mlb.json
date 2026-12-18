@@ -1,0 +1,124 @@
+{
+  "teams": [
+    {
+      "abbr": "ARI",
+      "name": "Diamondbacks"
+    },
+    {
+      "abbr": "ATL",
+      "name": "Braves"
+    },
+    {
+      "abbr": "BAL",
+      "name": "Orioles"
+    },
+    {
+      "abbr": "BOS",
+      "name": "Red Sox"
+    },
+    {
+      "abbr": "CHC",
+      "name": "Cubs"
+    },
+    {
+      "abbr": "CWS",
+      "name": "White Sox"
+    },
+    {
+      "abbr": "CIN",
+      "name": "Reds"
+    },
+    {
+      "abbr": "CLE",
+      "name": "Guardians"
+    },
+    {
+      "abbr": "COL",
+      "name": "Rockies"
+    },
+    {
+      "abbr": "DET",
+      "name": "Tigers"
+    },
+    {
+      "abbr": "HOU",
+      "name": "Astros"
+    },
+    {
+      "abbr": "KC",
+      "name": "Royals"
+    },
+    {
+      "abbr": "LAA",
+      "name": "Angels"
+    },
+    {
+      "abbr": "LAD",
+      "name": "Dodgers"
+    },
+    {
+      "abbr": "MIA",
+      "name": "Marlins"
+    },
+    {
+      "abbr": "MIL",
+      "name": "Brewers"
+    },
+    {
+      "abbr": "MIN",
+      "name": "Twins"
+    },
+    {
+      "abbr": "NYM",
+      "name": "Mets"
+    },
+    {
+      "abbr": "NYY",
+      "name": "Yankees"
+    },
+    {
+      "abbr": "OAK",
+      "name": "Athletics"
+    },
+    {
+      "abbr": "PHI",
+      "name": "Phillies"
+    },
+    {
+      "abbr": "PIT",
+      "name": "Pirates"
+    },
+    {
+      "abbr": "SD",
+      "name": "Padres"
+    },
+    {
+      "abbr": "SEA",
+      "name": "Mariners"
+    },
+    {
+      "abbr": "SF",
+      "name": "Giants"
+    },
+    {
+      "abbr": "STL",
+      "name": "Cardinals"
+    },
+    {
+      "abbr": "TB",
+      "name": "Rays"
+    },
+    {
+      "abbr": "TEX",
+      "name": "Rangers"
+    },
+    {
+      "abbr": "TOR",
+      "name": "Blue Jays"
+    },
+    {
+      "abbr": "WSH",
+      "name": "Nationals"
+    }
+  ]
+}

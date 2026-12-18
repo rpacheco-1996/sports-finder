@@ -1,46 +1,65 @@
-# Special Pancakes — developer guide
+# Special Pancakes — Developer Guide
 
-This is the guide for working on the site. The product overview is in `README.md`.
+Special Pancakes is a static, $0-hosted sports utility site built with **Vite**, **Vanilla JavaScript** (ES modules), **HTML/CSS**, and a **Python 3** (stdlib-only) scraper. There is no React, no backend server, and no database.
 
-Special Pancakes is a static Vite app: plain HTML, CSS, and JavaScript, plus a Python script that builds NFL station listings. There is no React app, no backend, and no database. GitHub Pages is meant to serve the root of `main`.
+- **Live scores, kickoff times, status, and national networks** are fetched **directly in the browser** from ESPN (`site.web.api.espn.com`), so they are always up to date and never stored in git.
+- **Local OTA station listings** (FOX, CBS, NBC, ABC) are scraped politely on a schedule by **GitHub Actions** and saved as tiny **per-market JSON files** (`~2 KB` each) under `public/listings/{league}/markets/{marketId}.json`.
+- **GitHub Pages** serves the repository root of `main` (`https://specialpancakes.com/`).
 
-## Project architecture
+## Repository layout
 
 ```text
-src/                         application source
-public/                      static data, brand files, and scraper output
-scripts/                     scrape, sitemap, and publish tooling
-dist/                        generated intermediate build (gitignored)
-repository root              generated GitHub Pages payload
-.github/workflows/build-and-deploy.yml
-                             weekly scrape, build, and publish
+.github/workflows/
+  build-and-deploy.yml        # Single workflow: staggered per-sport crons + manual dispatch
+src/                          # EDIT HERE (Vite root)
+  index.html                  # App shell + hidden #news-feed mount point
+  css/
+    style.css                 # Imports variables.css + components.css
+    variables.css             # Light and dark theme tokens
+    components.css            # Layout and UI styles
+  js/
+    main.js                   # Entry point (boot + wire events)
+    config/
+      sports.js               # League definitions (NFL, NBA, MLB, NHL, WNBA)
+    state/
+      store.js                # Central state + subscriber hook
+    services/                 # Data fetching and pure logic (no DOM)
+      espn.js                 # Live ESPN scoreboard fetch + localStorage cache
+      location.js             # states.json, places.txt, markets.json, team lists
+      listings.js             # Per-market JSON fetch + localStorage cache
+      classify.js             # Local vs national vs elsewhere matching
+    features/                 # Self-contained UI features
+      games/
+        renderGames.js        # Game cards, badges, toolbar, team filter
+      news/
+        index.js              # Stub for your future news feed (called by main.js)
+        README.md             # Guide for building the news feed
+    router.js                 # Query-string routing (zip, sport, team, week, day, game)
+    seoEngine.js              # Dynamic titles, OG tags, SportsEvent JSON-LD
+    theme.js                  # Light/dark toggle (defaults to light)
+    analytics.js              # GA4 wrapper (off until MEASUREMENT_ID is set)
+public/                       # Static data, brand assets, and scraper output
+  data/
+    markets.json              # RabbitEars 225 TV markets
+    states.json               # State names and IANA time zones
+    sports/*.json             # Team lists for NFL, NBA, MLB, NHL, WNBA
+  listings/{league}/
+    index.json                # Available markets + fetchedAt metadata
+    markets/{marketId}.json   # ~2 KB per-market station schedule + website URLs
+  places.txt                  # GeoNames US city/ZIP rows
+  logo.png                    # Only image in the app (no trademarked team logos)
+  favicon.ico
+  CNAME                       # specialpancakes.com
+scripts/
+  listings/
+    build.py                  # CLI: --league, --week, --market, --zip
+    common.py                 # Polite scraper (station TitanTV first, TV Passport fallback)
+  generateSitemap.js          # Writes public/sitemap.xml and public/robots.txt
+  publish.mjs                 # Copies dist/ onto the repository root
+dist/                         # Intermediate Vite build (gitignored)
+index.html, assets/,          # Generated GitHub Pages payload (do NOT hand-edit)
+listings/, data/, ...
 ```
-
-Edit these:
-
-- `src/` for application behavior, layout, SEO, and theme
-- `public/` for city data, market data, the logo, the favicon, and `CNAME`
-- `scripts/` when changing the scraper, the sitemap, or how the root is published
-- `.github/workflows/build-and-deploy.yml` only when changing the weekly production job
-
-Do not hand-edit these. The next production build overwrites them:
-
-- `dist/`
-- root `index.html`
-- root `assets/`
-- root `listings.json`
-- root `places.txt`
-- root `data/markets.json`
-- root `sitemap.xml`
-- root `robots.txt`
-- root `logo.png`
-- root `favicon.ico`
-- root `CNAME`
-- `.nojekyll`
-
-`public/listings.json` is the scraper output and the file the dev server serves. The root `listings.json` is the published copy of that file. Python writes only the `public/` copy.
-
-`specialpancakes-logo.png` at the repository root is a spare copy of the brand image. The site uses `/logo.png`.
 
 ## Local development
 
@@ -49,212 +68,120 @@ npm ci
 npm run dev
 ```
 
-`npm ci` installs the lockfile (`vite` is the only dependency).
+Open `http://127.0.0.1:5173/`. Vite serves `src/index.html` and `public/` directly (it ignores the root `index.html`).
 
-`npm run dev` starts Vite. The config root is `src/`, the public directory is `public/`, and the port is `5173`. Open http://127.0.0.1:5173/ . That server loads `src/index.html` and `src/js/app.js`. It does not use the root `index.html`.
+On `localhost`, a collapsible **Dev tools** panel appears in the bottom-right corner (`src/js/dev/devPanel.js`). It is automatically stripped out of `npm run build` and lets you:
+- Inspect the active sport, market ID, whether the per-market listings JSON loaded, and `localStorage` cache count
+- Jump to quick test presets (Meridian NFL, Bills filter, Spirit Lake fallback, NBA/NHL today, WNBA off-season)
+- Click **Scrape** to run `scripts/listings/build.py` for the active ZIP directly from the browser (via a dev-only Vite middleware at `/__dev/scrape`)
+- Clear browser caches or preview the `#news-feed` mount point
 
-`npm run build` is the production build, described below. It does write the repository root. Use it when you intend to publish, not for ordinary editing.
+### Commands
 
-`npm run build:sitemap` only rewrites `public/sitemap.xml` and `public/robots.txt`.
+- `npm run dev` — start the Vite dev server on port `5173`
+- `npm run build` — run `generateSitemap.js`, build `src/` + `public/` into `dist/`, and copy `dist/` onto the repository root via `scripts/publish.mjs`
+- `npm run build:sitemap` — regenerate only `public/sitemap.xml` and `public/robots.txt`
+- `npm run preview` — preview `dist/` locally
+- `npm test` — run offline JS (`node --test`) and Python (`unittest`) unit tests (no network, zero extra dependencies)
 
-`npm run preview` serves `dist/` after a build. It is not the dev server.
+### Refreshing local listings locally
 
-## Production build
+```bash
+# Single market by ZIP (fast, ~10-15 seconds)
+python3 scripts/listings/build.py --league nfl --zip 83642
 
-```text
-src + public
-    ↓
-scripts/generateSitemap.js
-    ↓
-Vite
-    ↓
-dist
-    ↓
-scripts/publish.mjs
-    ↓
-repository root
+# Single market by RabbitEars ID
+python3 scripts/listings/build.py --league nfl --market 102 --week 16
+
+# Full league run (all 225 markets; slow because it scrapes politely)
+python3 scripts/listings/build.py --league nfl
 ```
 
-`npm run build` runs those three steps. Vite empties `dist/` first, bundles `src/`, and copies `public/` into `dist/`. `scripts/publish.mjs` deletes root `assets/`, then copies `dist/` onto the repository root and writes `.nojekyll`.
+Supported `--league` values: `nfl`, `mlb`, `nba`, `nhl`, `wnba`.
 
-Root `index.html` points at `/assets/index-<hash>.js`. `src/index.html` points at `./js/app.js`. If those look the same, something was edited in the wrong place.
+- **NFL** scrapes the active regular-season week (auto-advancing to `week + 1` once all games have kicked off, up to week 18).
+- **MLB** scrapes a 2-day window (today + tomorrow).
+- **NBA, NHL, WNBA** scrape a 3-day window.
+- If a league is off-season or has no FOX/CBS/NBC/ABC games in the window, the script exits `0` without touching existing files.
+- If ESPN *did* list OTA dates in a full run and `0` station listings were found, the script exits `1` without overwriting existing files.
+- Disk cache lives in `scripts/cache/listings/` (gitignored), with a 7-day TTL for station website/guide metadata and a 2-day TTL for league-namespaced day pages (`tvp-{league}-{stationId}-{date}.json`, `titan-{league}-{siteId}-{channelIndex}-{date}.json`). Empty day-page responses are not cached.
 
-After a production build, the root `listings.json`, `places.txt`, `data/markets.json`, `sitemap.xml`, `robots.txt`, `logo.png`, `favicon.ico`, and `CNAME` should match the files in `public/`.
+Run `npm run build` afterward so `scripts/publish.mjs` copies the updated `public/listings/` to the root `listings/` folder.
 
-## Data sources
+## Per-market listings schema
 
-```text
-public/places.txt
-    ↓
-location selection
+`public/listings/{league}/index.json`:
 
-public/data/markets.json
-    ↓
-TV market selection
-
-ESPN scoreboard API
-    ↓
-game slate
-
-public/listings.json
-    ↓
-NFL local station classification
-```
-
-The browser fetches all three static files. ESPN is requested from the browser at `https://site.web.api.espn.com/apis/site/v2/sports/{path}/scoreboard`.
-
-ESPN supplies the slate for every league:
-
-| League | Path | Query |
-| --- | --- | --- |
-| NFL | `football/nfl` | `seasontype=2` and `week` |
-| NBA | `basketball/nba` | `dates=YYYYMMDD` |
-| MLB | `baseball/mlb` | `dates=YYYYMMDD` |
-| NHL | `hockey/nhl` | `dates=YYYYMMDD` |
-| WNBA | `basketball/wnba` | `dates=YYYYMMDD` |
-
-Card time, score, status, and network name come from that response.
-
-`listings.json` is NFL-only. `classify()` in `src/js/app.js` returns before reading it when the selected sport is not NFL. NBA, MLB, NHL, and WNBA show the ESPN network and do not attach a local station.
-
-For NFL, a market is the largest entry in `public/data/markets.json` within 100 miles. Local classification uses FOX, CBS, NBC, and ABC only when that network is present in the listings file:
-
-- FOX and CBS are local only when both team names appear in that station’s `episode`. Otherwise the game is elsewhere, or left unmarked when the week does not match or that station has no rows.
-- NBC and ABC are local when that station has no rows. They are elsewhere when rows exist and the teams are not in them.
-- Prime Video, ESPN, NFL Network, Netflix, and Peacock stay national.
-
-A local kickoff links to the station URL in `sites` when one was stored. The browser never requests station sites or TV Passport.
-
-`scripts/build_listings.py` is the only scraper, and it only builds NFL weeks. It reads `public/data/markets.json`, asks ESPN which week and which dates to cover, then writes `public/listings.json`.
-
-## Weekly listings automation
-
-`.github/workflows/build-and-deploy.yml` is the only workflow. It is the production job.
-
-- Schedule: Tuesday at 08:00 UTC (`cron: "0 8 * * 2"`).
-- Manual run: `workflow_dispatch`.
-- Python 3.12 runs `python scripts/build_listings.py`.
-- The script tries each station’s own listings page, then a TV Passport day page when that page is missing. One request at a time.
-- Disk cache: `scripts/cache/listings/`, gitignored. The filename is `{stationId}-{YYYY-MM-DD}.json`.
-- Node 20 runs `npm ci`, then `npm run build`.
-- `scripts/publish.mjs` copies `dist/` to the repository root.
-- If those files changed, the job commits and pushes to `main`. If nothing changed, it does not commit.
-
-The Actions cache is:
-
-```yaml
-key: station-listings-${{ github.run_id }}
-restore-keys: station-listings-
-```
-
-`github.run_id` is different on every run, so the exact key is never restored. The `station-listings-` prefix restores the newest previous cache, which is how pages are reused across Tuesdays.
-
-A failed ESPN or sitemap request stops the script before it writes `public/listings.json`. A failed station page is skipped. The job does not publish unless the build commits something new.
-
-## GitHub Pages
-
-The repository is designed around:
-
-```text
-main branch
-+
-repository root
-```
-
-The repository cannot verify the GitHub Pages source setting. Confirm in GitHub that Pages is configured to serve `main` from `/`.
-
-`public/CNAME` is `specialpancakes.com`. The build copies it to the root.
-
-## NFL listings schema
-
-`public/listings.json` looks like this:
-
-```text
+```json
 {
-  week,
-  fetchedAt,
-  dates,
-  games: {
-    "CALLSIGN|NETWORK": [
-      {
-        start,
-        show,
-        episode
-      }
-    ]
-  },
-  sites: {
-    "CALLSIGN|NETWORK": "https://station.example/"
+  "league": "nfl",
+  "season": 2026,
+  "week": 16,
+  "fetchedAt": "2026-12-18",
+  "dates": ["2026-12-20"],
+  "markets": {
+    "102": "2026-12-18"
   }
 }
 ```
 
-`games` is how the page decides whether a station listed that NFL game. The match uses `episode`. `sites` is the station website linked from a local kickoff. `fetchedAt` and `dates` are written by the scraper. The page does not read them.
+`public/listings/{league}/markets/{marketId}.json`:
 
-There is one week in the file. Changing the shape means changing `scripts/build_listings.py` and `src/js/app.js` together.
+```json
+{
+  "league": "nfl",
+  "marketId": 102,
+  "name": "Boise",
+  "state": "ID",
+  "season": 2026,
+  "week": 16,
+  "fetchedAt": "2026-12-18",
+  "dates": ["2026-12-20"],
+  "games": {
+    "KNIN|FOX": [
+      { "start": "2026-12-20 13:00:00", "show": "NFL Football", "episode": "Team A at Team B" }
+    ]
+  },
+  "sites": {
+    "KNIN|FOX": "https://www.kivitv.com/entertainment/tv-listings"
+  }
+}
+```
 
-## Browser caching
+Note: `markets.json` lists **OTA affiliates** (FOX, CBS, NBC, ABC), not regional sports networks (RSNs). For NBA/MLB/NHL/WNBA games airing on RSNs or cable, the site displays the live network name straight from ESPN.
 
-Both caches are `localStorage`. If storage throws, the page continues without it.
+## Scheduled GitHub Actions
 
-ESPN:
+`.github/workflows/build-and-deploy.yml` runs each sport on its own staggered cron (all UTC):
 
-- Key: `cf.espn.v2|{league}|week:{n}` or `cf.espn.v2|{league}|day:{YYYY-MM-DD}`
-- Kept for 24 hours when the selected day is in the past, or when every game is already final and has kicked off. Otherwise kept for 1 hour.
-- Refresh schedule skips the read and stores a new entry. It does not clear other leagues or weeks.
+| League | Schedule | Cron |
+| --- | --- | --- |
+| NFL | Weekly (Tuesday 08:00) | `0 8 * * 2` |
+| MLB | Daily (09:00) | `0 9 * * *` |
+| NBA | Every other day (10:00) | `0 10 */2 * *` |
+| NHL | Every other day (11:00) | `0 11 */2 * *` |
+| WNBA | Every other day (12:00) | `0 12 */2 * *` |
 
-NFL listings:
+`concurrency: group: site-deploy, cancel-in-progress: false` queues overlapping runs so pushes to `main` do not collide.
 
-- Key: `cf_listings_week_{n}`
-- The whole loaded file, stored when `/listings.json` loads.
-- Used only for NFL, and only when the file’s `week` is not the week on screen.
-- A mismatched week shows national networks plus the line “Local station maps are optimized for the current NFL week.”
+You can also trigger the workflow manually (**Actions → Build and deploy → Run workflow**) with optional `league`, `week`, and `zip` inputs (for example, `league: nfl`, `zip: 83642` to refresh Boise in seconds, or leave `league` blank to rebuild the site only).
 
-## SEO
+> The repository cannot verify the GitHub Pages source setting. Confirm in GitHub that Pages is configured to serve `main` from `/`.
 
-`src/js/seoEngine.js` sets the title, meta description, canonical URL, Open Graph tags, Twitter tags, and a `SportsEvent` JSON-LD snippet when a game is selected. Query params that matter are `sport`, `week` or `day`, `zip`, `team`, and `game`.
+## Browser caching (`localStorage`)
 
-Default title: `What Channel is the Game On? | Special Pancakes`. A non-NFL league title is `What Channel is {League} On Today? | Special Pancakes`. A matchup title includes both teams and the date.
+- **ESPN scoreboards** (`src/js/services/espn.js`): key `sp.espn.v1|{sport}|week:{n}` or `...|day:{YYYY-MM-DD}`. TTL is 1 hour while games are live/upcoming, 24 hours once finished/past. Clicking **Refresh schedule** bypasses the cache.
+- **Per-market listings** (`src/js/services/listings.js`): key `sp.listings.v1|{sport}|{period}|{marketId}`. Automatically invalidated when `index.json` reports a newer `fetchedAt`.
+- **Theme** (`src/js/theme.js`): key `theme` (`"light"` or `"dark"`). Defaults to `"light"`.
 
-`scripts/generateSitemap.js` writes `public/sitemap.xml` (the home page and `?sport=` for NFL, NBA, MLB, NHL, and WNBA) and `public/robots.txt` (`Allow: /` and the sitemap URL). The production build copies both to the repository root.
+## Adding the News Feed
 
-## Important current limitations
-
-These are future engineering work. They are known and are not being fixed in the handoff.
-
-1. A successful scraper run can overwrite `public/listings.json` with an empty `games` object if ESPN returns a week and none of its broadcasts produce FOX, CBS, NBC, or ABC dates. The script still exits 0, and the weekly job can commit that file.
-2. Station-page cache entries have no expiry. A cached page is reused on later runs, including through the Actions cache, until that file is removed.
-3. “Follow a team” records `?team=` and the `search_team` analytics event. It does not filter the cards.
+A dedicated plug-in folder is ready at `src/js/features/news/`. Read `src/js/features/news/README.md` for step-by-step instructions.
 
 ## Developer rules
 
-- Edit `src/` for application behavior.
-- Edit `public/` for static data and assets when that is the source of the change.
-- Do not hand-edit generated root Pages files.
-- Do not modify the NFL listings schema without updating both the scraper and the frontend.
-- Do not make non-NFL leagues depend on NFL station data.
-- Do not reintroduce React or the deleted legacy applications.
-- Do not create a second scraper.
-- Do not create duplicate copies of application source.
-- Do not casually change external API endpoints.
-- Run `npm run build` before publishing application changes.
-- Verify the root generated files after a production build.
-- Treat the Tuesday workflow as production infrastructure.
-
-## Where to look
-
-| If I need to change... | Look here |
-| --- | --- |
-| Game cards | `src/js/app.js` |
-| Routing/query params | `src/js/router.js` |
-| SEO | `src/js/seoEngine.js` |
-| Styling | `src/css/` |
-| Theme | `src/js/theme.js` |
-| Analytics | `src/js/analytics.js` |
-| City/ZIP data | `public/places.txt` |
-| TV market data | `public/data/markets.json` |
-| NFL station data | `public/listings.json` |
-| Station scraper | `scripts/build_listings.py` |
-| Sitemap generation | `scripts/generateSitemap.js` |
-| Root publishing | `scripts/publish.mjs` |
-| Weekly automation | `.github/workflows/build-and-deploy.yml` |
+- Edit `src/` and `public/`; never hand-edit generated root files (`index.html`, `assets/`, `listings/`, etc.).
+- Do **not** add trademarked ESPN/team logos; keep teams text-only.
+- Do **not** scrape station sites or TV Passport from the browser.
+- Keep `vite.config.js` at `base: "/"` so `https://specialpancakes.com/` loads assets from `/assets/`.
+- Run `npm run build` before committing changes that should appear on the live site.

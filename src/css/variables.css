@@ -13,6 +13,9 @@
   --live: #b91c1c;
   --local: #166534;
   --local-ink: #f0fdf4;
+  --local-bg: #ecfdf5;
+  --local-border: #86efac;
+  --local-shadow: 0 2px 10px rgb(22 101 52 / 12%);
   --out: #9a3412;
   --ring: #b45309;
 }
@@ -31,6 +34,9 @@
   --live: #fca5a5;
   --local: #86efac;
   --local-ink: #052e16;
+  --local-bg: #102a20;
+  --local-border: #15803d;
+  --local-shadow: 0 2px 12px rgb(0 0 0 / 35%);
   --out: #fdba74;
   --ring: #fbbf24;
 }

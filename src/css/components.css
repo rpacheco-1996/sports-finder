@@ -199,8 +199,19 @@ input:focus, select:focus, .pill:focus-visible, .theme-toggle:focus-visible {
   width: 100%;
 }
 
+.card.is-local {
+  background: var(--local-bg);
+  border-color: var(--local-border);
+  border-left: 5px solid var(--local);
+  padding-left: 12px;
+  box-shadow: var(--local-shadow);
+}
+.card.is-local .side { font-weight: 600; }
+.card.is-local .when a { color: var(--local); }
+
 .card.is-selected { outline: 2px solid var(--accent); }
 .card.is-live { border-color: var(--live); }
+.card.is-local.is-live { border-left-color: var(--local); }
 
 .when { font-variant-numeric: tabular-nums; font-weight: 650; }
 .when a { text-underline-offset: 3px; }
