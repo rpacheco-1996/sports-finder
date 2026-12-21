@@ -2,8 +2,12 @@ name: Listings - NFL
 
 on:
   schedule:
-    # Weekly on Tuesday at 08:00 UTC (after Monday Night Football)
+    # Tuesday 08:00 UTC (early week, after Monday Night Football)
     - cron: "0 8 * * 2"
+    # Thursday 08:00 UTC (after FOX/CBS finalize Wednesday regional TV maps)
+    - cron: "0 8 * * 4"
+    # Saturday 12:00 UTC (catches late swaps and flexes)
+    - cron: "0 12 * * 6"
   workflow_dispatch:
     inputs:
       week:

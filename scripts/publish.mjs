@@ -12,6 +12,7 @@ if (!existsSync(resolve(dist, "index.html"))) {
 
 rmSync(resolve(root, "assets"), { recursive: true, force: true });
 rmSync(resolve(root, "listings"), { recursive: true, force: true });
+rmSync(resolve(root, "markets"), { recursive: true, force: true });
 cpSync(resolve(dist, "assets"), resolve(root, "assets"), { recursive: true });
 cpSync(resolve(dist, "index.html"), resolve(root, "index.html"));
 

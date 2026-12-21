@@ -30,6 +30,13 @@ READ_TIMEOUT = 10
 META_CACHE_TTL_DAYS = 30
 DAY_CACHE_TTL_DAYS = 2
 NETWORKS = ("FOX", "CBS", "NBC", "ABC")
+# Regional/cable brands that contain an OTA name but are not the national network.
+_OTA_REJECT = {
+    "FOX": re.compile(r"\b(?:FOX SPORTS|FS1|FS2|FOX DEPORTES)\b"),
+    "CBS": re.compile(r"\b(?:CBS SPORTS|CBSSN)\b"),
+    "NBC": re.compile(r"\b(?:NBC SPORTS|NBCSN)\b"),
+    "ABC": re.compile(r"\b(?:ABC NEWS|FREEFORM)\b"),
+}
 SITEMAP = "https://www.tvpassport.com/sitemap.stations.xml"
 UA = "SpecialPancakes/1.0 (personal local-TV lookup; one request at a time)"
 PACIFIC = ZoneInfo("America/Los_Angeles")
@@ -241,6 +248,15 @@ def _kickoffs(events: list[dict[str, Any]]) -> list[datetime]:
     return stamps
 
 
+def is_ota_broadcast(name: str, network: str) -> bool:
+    """True when an ESPN broadcast name is the national OTA network, not a regional/cable brand."""
+    upper = str(name or "").upper()
+    reject = _OTA_REJECT.get(network)
+    if reject and reject.search(upper):
+        return False
+    return bool(re.search(rf"\b{re.escape(network)}\b", upper))
+
+
 def _dates_for_events(events: list[dict[str, Any]]) -> dict[str, list[str]]:
     dates: dict[str, set[str]] = {network: set() for network in NETWORKS}
     for event in events:
@@ -256,7 +272,7 @@ def _dates_for_events(events: list[dict[str, Any]]) -> dict[str, list[str]]:
                 for name in broadcast.get("names") or []:
                     names.add(str(name).upper())
         for network in NETWORKS:
-            if any(network in name for name in names):
+            if any(is_ota_broadcast(name, network) for name in names):
                 dates[network].add(day)
     return {network: sorted(days) for network, days in dates.items()}
 
@@ -662,7 +678,7 @@ def resolve_zip_to_market(
     places_path: Path,
     markets: list[dict[str, Any]],
 ) -> dict[str, Any] | None:
-    """Resolve a 5-digit US ZIP to the largest RabbitEars market within 100 miles."""
+    """Resolve a 5-digit US ZIP to the nearest RabbitEars market (tie-break by population)."""
     target = zip_code.strip()
     coords: tuple[float, float] | None = None
     for line in places_path.read_text(encoding="utf-8").splitlines():
@@ -670,15 +686,12 @@ def resolve_zip_to_market(
         if len(parts) >= 5 and parts[2] == target:
             coords = (float(parts[3]), float(parts[4]))
             break
-    if coords is None:
+    if coords is None or not markets:
         return None
     lat, lon = coords
-    nearby = [
+    ranked = [
         (market, _miles(lat, lon, float(market["lat"]), float(market["lon"])))
         for market in markets
     ]
-    nearby = [(m, d) for m, d in nearby if d <= 100.0]
-    if not nearby:
-        return None
-    nearby.sort(key=lambda item: (-int(item[0].get("pop") or 0), item[1]))
-    return nearby[0][0]
+    ranked.sort(key=lambda item: (item[1], -int(item[0].get("pop") or 0)))
+    return ranked[0][0]

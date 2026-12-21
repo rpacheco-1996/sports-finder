@@ -4,6 +4,7 @@ import { formatWhen, renderGames, renderTeamSelect } from "./features/games/rend
 import { initNews } from "./features/news/index.js";
 import { onRoute, readRoute, writeRoute } from "./router.js";
 import { applySeo, gameSlug } from "./seoEngine.js";
+import { classifyGame } from "./services/classify.js";
 import { fetchScoreboard } from "./services/espn.js";
 import { clearListingsCache, loadListingsIndex, loadMarketListings } from "./services/listings.js";
 import {
@@ -48,11 +49,23 @@ function refreshSeo() {
     params.set("week", String(state.week));
   }
   const zone = state.place?.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const info = game
+    ? classifyGame(game, {
+        sport,
+        week: state.week,
+        day: state.day,
+        place: state.place,
+        market: state.market,
+        listings: state.listings,
+      })
+    : null;
   applySeo({
     sport,
     game,
     dateLabel: game ? formatWhen(game.kickoff, zone).dayLabel : "",
     params,
+    market: state.market,
+    info,
   });
 }
 

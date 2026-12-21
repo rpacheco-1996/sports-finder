@@ -99,6 +99,23 @@ class TestDatesAndZip(unittest.TestCase):
         self.assertEqual(dates["ABC"], ["2026-12-21"])
         self.assertEqual(dates["FOX"], [])
 
+    def test_regional_nbc_sports_is_not_national_nbc(self) -> None:
+        events = [
+            {
+                "date": "2026-12-22T00:00:00Z",
+                "competitions": [{"broadcasts": [{"names": ["ESPN+", "NBC Sports Phil", "CBJNHL"]}]}],
+            },
+            {
+                "date": "2026-12-23T02:40:00Z",
+                "competitions": [{"broadcasts": [{"names": ["NBCSN", "NBC Sports BA"]}]}],
+            },
+        ]
+        dates = common._dates_for_events(events)
+        self.assertEqual(dates["NBC"], [])
+        self.assertTrue(common.is_ota_broadcast("NBC", "NBC"))
+        self.assertFalse(common.is_ota_broadcast("NBC Sports Phil", "NBC"))
+        self.assertFalse(common.is_ota_broadcast("NBCSN", "NBC"))
+
     def test_resolve_zip_83642_to_boise(self) -> None:
         markets = json.loads((ROOT / "public" / "data" / "markets.json").read_text(encoding="utf-8"))
         chosen = common.resolve_zip_to_market("83642", ROOT / "public" / "places.txt", markets)

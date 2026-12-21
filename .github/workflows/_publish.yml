@@ -78,6 +78,7 @@ jobs:
             index.html
             assets
             listings
+            markets
             data
             places.txt
             sitemap.xml
@@ -87,6 +88,7 @@ jobs:
             CNAME
             .nojekyll
             public/listings
+            public/markets
             public/data
             public/sitemap.xml
             public/robots.txt

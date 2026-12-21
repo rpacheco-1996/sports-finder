@@ -1,5 +1,5 @@
 import { sportById } from "../../config/sports.js";
-import { classifyGame, isListingsReady } from "../../services/classify.js";
+import { classifyGame, isListingsReady, otaNetworkFor } from "../../services/classify.js";
 import { gameSlug } from "../../seoEngine.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -174,9 +174,7 @@ export function renderGames(state, { onSelectGame, onRefreshSeo }) {
     const nets = game.networks.length ? game.networks : ["TBD"];
     const badges = nets
       .map((network) => {
-        const regional = ["FOX", "CBS", "NBC", "ABC"].find((name) =>
-          network.toUpperCase().includes(name),
-        );
+        const regional = otaNetworkFor(network);
         const station =
           info.bucket === "local" && regional
             ? (state.market?.stations || []).find((item) => item.network === regional)

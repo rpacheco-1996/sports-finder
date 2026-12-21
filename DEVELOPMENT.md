@@ -104,7 +104,7 @@ Supported `--league` values: `nfl`, `mlb`, `nba`, `nhl`, `wnba`.
 - **NFL** scrapes the active regular-season week (auto-advancing to `week + 1` once all games have kicked off, up to week 18).
 - **MLB** scrapes a 2-day window (today + tomorrow).
 - **NBA, NHL, WNBA** scrape a 3-day window.
-- If a league is off-season or has no FOX/CBS/NBC/ABC games in the window, the script exits `0` without touching existing files.
+- If a league is off-season or has no national FOX/CBS/NBC/ABC games in the window, the script exits `0` without touching existing files. Regional brands such as `NBC Sports Phil` or `NBCSN` do not count as national NBC.
 - If ESPN *did* list OTA dates in a full run and `0` station listings were found, the script exits `1` without overwriting existing files.
 - Disk cache lives in `scripts/cache/listings/` (gitignored), with a 30-day TTL for station website/guide metadata and a 2-day TTL for league-namespaced day pages (`tvp-{league}-{stationId}-{date}.json`, `titan-{league}-{siteId}-{channelIndex}-{date}.json`). Empty day-page responses are not cached.
 
@@ -158,7 +158,7 @@ Each sport has its own workflow under `.github/workflows/` (all calling the shar
 
 | Workflow | Schedule | Cron |
 | --- | --- | --- |
-| `Listings - NFL` (`listings-nfl.yml`) | Weekly (Tuesday 08:00) | `0 8 * * 2` |
+| `Listings - NFL` (`listings-nfl.yml`) | Tue 08:00, Thu 08:00, Sat 12:00 | `0 8 * * 2`, `0 8 * * 4`, `0 12 * * 6` |
 | `Listings - MLB` (`listings-mlb.yml`) | Daily (09:00) | `0 9 * * *` |
 | `Listings - NBA` (`listings-nba.yml`) | Every other day (10:00) | `0 10 */2 * *` |
 | `Listings - NHL` (`listings-nhl.yml`) | Every other day (11:00) | `0 11 */2 * *` |

@@ -1,5 +1,20 @@
 const NATIONAL_RE = /PRIME|AMAZON|NETFLIX|PEACOCK|ESPN|ESPN2|TNT|TBS|TRUTV|NFL NET|APPLE TV|MAX|PARAMOUNT|NBA TV|MLB NET|NHL NET/i;
 const OTA_NETWORKS = ["FOX", "CBS", "NBC", "ABC"];
+const OTA_REJECT = {
+  FOX: /\b(FOX SPORTS|FS1|FS2|FOX DEPORTES)\b/,
+  CBS: /\b(CBS SPORTS|CBSSN)\b/,
+  NBC: /\b(NBC SPORTS|NBCSN)\b/,
+  ABC: /\b(ABC NEWS|FREEFORM)\b/,
+};
+
+export function otaNetworkFor(name) {
+  const upper = String(name || "").toUpperCase();
+  for (const net of OTA_NETWORKS) {
+    if (OTA_REJECT[net].test(upper)) continue;
+    if (new RegExp(`\\b${net}\\b`).test(upper)) return net;
+  }
+  return "";
+}
 
 function norm(value) {
   return String(value || "")
@@ -43,7 +58,7 @@ export function classifyGame(game, { sport, week, day, place, market, listings }
   const upper = networks.map((name) => name.toUpperCase());
 
   const ready = isListingsReady({ sport, week, day, place, market, listings });
-  const ota = OTA_NETWORKS.find((net) => upper.some((item) => item.includes(net))) || "";
+  const ota = OTA_NETWORKS.find((net) => (game.networks || []).some((name) => otaNetworkFor(name) === net)) || "";
 
   if (ota) {
     const station = (market?.stations || []).find((item) => item.network === ota);
@@ -59,7 +74,14 @@ export function classifyGame(game, { sport, week, day, place, market, listings }
 
     let bucket = "unplaced";
     if (ota === "FOX" || ota === "CBS") {
-      bucket = !ready || rows === undefined ? "unplaced" : listed ? "local" : "elsewhere";
+      if (!ready || rows === undefined) {
+        bucket = "unplaced";
+      } else if (sport.id === "nfl" && rows.length === 0) {
+        // An empty NFL FOX/CBS slate almost always means the station's guide hasn't published matchups yet.
+        bucket = "unplaced";
+      } else {
+        bucket = listed ? "local" : "elsewhere";
+      }
     } else if (ota === "NBC" || ota === "ABC") {
       if (ready && rows !== undefined) {
         bucket = listed ? "local" : "elsewhere";

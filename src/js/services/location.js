@@ -83,14 +83,14 @@ function miles(a, b) {
 }
 
 /**
- * Pick the largest RabbitEars TV market within 100 miles of the given place.
+ * Pick the nearest RabbitEars TV market for the given place
+ * (tie-breaking by larger population; no hard 100-mile cutoff so rural ZIPs still resolve).
  */
 export function findMarketForPlace(markets, place) {
-  if (!place) return null;
+  if (!place || !markets?.length) return null;
   const ranked = markets
     .map((market) => ({ market, distance: miles(place, market) }))
-    .filter((item) => item.distance <= 100)
-    .sort((a, b) => (b.market.pop || 0) - (a.market.pop || 0) || a.distance - b.distance);
+    .sort((a, b) => a.distance - b.distance || (b.market.pop || 0) - (a.market.pop || 0));
   const chosen = ranked[0]?.market;
   if (!chosen) return null;
   return {

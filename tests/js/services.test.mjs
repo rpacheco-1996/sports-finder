@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { classifyGame, isListingsReady } from "../../src/js/services/classify.js";
 import { findMarketForPlace, searchPlaces } from "../../src/js/services/location.js";
-import { gameSlug } from "../../src/js/seoEngine.js";
+import { describeSeo, gameSlug } from "../../src/js/seoEngine.js";
 
 const NFL = { id: "nfl", label: "NFL", path: "football/nfl", schedule: "week" };
 const NBA = { id: "nba", label: "NBA", path: "basketball/nba", schedule: "day" };
@@ -124,6 +124,23 @@ describe("classifyGame", () => {
     assert.equal(res.bucket, "unplaced");
   });
 
+  it("marks NFL FOX/CBS game unplaced when station has empty [] rows (guide not posted yet)", () => {
+    const emptyListings = {
+      ...NFL_LISTINGS_W15,
+      games: { "KNIN|FOX": [] },
+    };
+    const game = makeGame("Seahawks", "Seattle Seahawks", "49ers", "San Francisco 49ers", ["FOX"]);
+    const res = classifyGame(game, {
+      sport: NFL,
+      week: 15,
+      day: "",
+      place: BOISE_PLACE,
+      market: BOISE_MARKET,
+      listings: emptyListings,
+    });
+    assert.equal(res.bucket, "unplaced");
+  });
+
   it("treats NFL NBC game as local when NBC station has no rows in listings", () => {
     const game = makeGame("Rams", "LA Rams", "Broncos", "Denver Broncos", ["NBC"]);
     const res = classifyGame(game, {
@@ -164,6 +181,23 @@ describe("classifyGame", () => {
     });
     assert.equal(res.bucket, "national");
   });
+
+  it("does not treat NBC Sports regional networks as national NBC", () => {
+    const game = makeGame("Blue Jackets", "Columbus Blue Jackets", "Flyers", "Philadelphia Flyers", [
+      "NBC Sports Phil",
+      "ESPN+",
+    ]);
+    const res = classifyGame(game, {
+      sport: { id: "nhl", label: "NHL", path: "hockey/nhl", schedule: "day" },
+      week: null,
+      day: "2026-12-21",
+      place: BOISE_PLACE,
+      market: BOISE_MARKET,
+      listings: null,
+    });
+    assert.notEqual(res.bucket, "local");
+    assert.notEqual(res.bucket, "elsewhere");
+  });
 });
 
 describe("location helpers", () => {
@@ -183,20 +217,36 @@ describe("location helpers", () => {
     assert.equal(searchPlaces(samplePlaces, "meridian").length, 1);
   });
 
-  it("picks the largest market within 100 miles and ignores distant ones", () => {
+  it("picks the nearest market and still resolves rural ZIPs beyond 100 miles", () => {
+    const sanDiegoPlace = { city: "San Diego", state: "CA", zip: "92101", lat: 32.7157, lon: -117.1611 };
     const markets = [
-      { id: 1, name: "Small", state: "ID", pop: 50_000, lat: 43.61, lon: -116.39, stations: [] },
-      { id: 138, name: "Boise", state: "ID", pop: 700_000, lat: 43.62, lon: -116.2, stations: [] },
-      { id: 99, name: "FarHuge", state: "CA", pop: 10_000_000, lat: 34.05, lon: -118.24, stations: [] },
+      { id: 10, name: "San Diego", state: "CA", pop: 3_300_000, lat: 32.72, lon: -117.16, stations: [] },
+      { id: 2, name: "Los Angeles", state: "CA", pop: 18_000_000, lat: 34.05, lon: -118.24, stations: [] },
     ];
-    assert.equal(findMarketForPlace(markets, BOISE_PLACE)?.id, 138);
-    assert.equal(findMarketForPlace([markets[2]], BOISE_PLACE), null);
+    assert.equal(findMarketForPlace(markets, sanDiegoPlace)?.id, 10);
+    // Rural ZIP > 100 miles from the only market still resolves to the closest market
+    assert.equal(findMarketForPlace([markets[1]], BOISE_PLACE)?.id, 2);
   });
 });
 
-describe("gameSlug", () => {
+describe("seoEngine", () => {
   it("formats away-vs-home slugs cleanly", () => {
     const game = makeGame("49ers", "San Francisco 49ers", "Seahawks", "Seattle Seahawks", ["FOX"]);
     assert.equal(gameSlug(game), "49ers-vs-seahawks");
+  });
+
+  it("builds local market + game titles and descriptions", () => {
+    const game = makeGame("Seahawks", "Seattle Seahawks", "49ers", "San Francisco 49ers", ["FOX"]);
+    const meta = describeSeo({
+      sport: NFL,
+      game,
+      dateLabel: "Sunday, Dec 20",
+      params: new URLSearchParams("sport=nfl&game=seahawks-vs-49ers"),
+      market: BOISE_MARKET,
+      info: { bucket: "local", callsign: "KNIN 9" },
+    });
+    assert.match(meta.title, /Is Seattle Seahawks vs San Francisco 49ers On in Boise, ID\? \(KNIN 9\)/);
+    assert.match(meta.description, /airs locally in Boise, ID on KNIN 9/);
+    assert.equal(meta.event?.sport, "NFL");
   });
 });
