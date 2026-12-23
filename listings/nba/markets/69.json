@@ -1,1 +1,1 @@
-{"league":"nba","marketId":69,"name":"Fresno","state":"CA","season":2026,"week":null,"fetchedAt":"2026-12-21","dates":["2026-12-21","2026-12-22","2026-12-23"],"games":{"KGPE|CBS":[],"KSEE|NBC":[]},"sites":{}}
+{"league":"nba","marketId":69,"name":"Fresno","state":"CA","season":2026,"week":null,"fetchedAt":"2026-12-23","dates":["2026-12-25"],"games":{"KFSN|ABC":[]},"sites":{"KFSN|ABC":"https://abc30.com/tvlistings/"}}
