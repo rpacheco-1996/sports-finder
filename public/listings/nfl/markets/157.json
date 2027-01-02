@@ -1,1 +1,1 @@
-{"league":"nfl","marketId":157,"name":"Kennewick","state":"WA","season":2026,"week":17,"fetchedAt":"2026-12-31","dates":["2027-01-02","2027-01-03"],"games":{"KEPR|CBS":[],"KNDU|NBC":[]},"sites":{}}
+{"league":"nfl","marketId":157,"name":"Kennewick","state":"WA","season":2026,"week":17,"fetchedAt":"2027-01-02","dates":["2027-01-02","2027-01-03"],"games":{"KEPR|CBS":[],"KNDU|NBC":[{"start":"2027-01-02 16:30:00","show":"NFL Football","episode":"Washington Commanders at Jacksonville Jaguars"}]},"sites":{}}
